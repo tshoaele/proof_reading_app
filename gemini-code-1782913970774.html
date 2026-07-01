@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Musa's Blog Proofreader</title>
+    <style>
+        :root {
+            --bg-dark: #121214;
+            --panel-dark: #1a1a1e;
+            --accent-red: #e50914;
+            --accent-glow: #ff2a35;
+            --text-main: #e2e8f0;
+            --text-muted: #94a3b8;
+            --border-color: #2e2e38;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        header {
+            background-color: var(--panel-dark);
+            padding: 15px 25px;
+            border-bottom: 2px solid var(--accent-red);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 4px 20px rgba(229, 9, 20, 0.15);
+        }
+
+        header h1 {
+            font-size: 1.4rem;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            color: #fff;
+            text-shadow: 0 0 10px rgba(255, 42, 53, 0.5);
+        }
+
+        .api-config {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .api-config input {
+            background: var(--bg-dark);
+            border: 1px solid var(--border-color);
+            color: var(--text-main);
+            padding: 6px 12px;
+            border-radius: 4px;
+            font-size: 0.85rem;
+            width: 240px;
+        }
+
+        .api-config input:focus {
+            outline: none;
+            border-color: var(--accent-glow);
+        }
+
+        .main-container {
+            display: flex;
+            flex: 1;
+            overflow: hidden;
+        }
+
+        .workspace {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            padding: 20px;
+            gap: 15px;
+            overflow-y: auto;
+        }
+
+        .editor-wrapper {
+            position: relative;
+            flex: 1;
+            min-height: 300px;
+            display: flex;
+        }
+
+        textarea {
+            width: 100%;
+            height: 100%;
+            background-color: var(--panel-dark);
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            color: var(--text-main);
+            padding: 15px;
+            font-size: 1rem;
+            line-height: 1.6;
+            resize: none;
+        }
+
+        textarea:focus {
+            outline: none;
+            border-color: var(--accent-red);
+            box-shadow: 0 0 8px rgba(229, 9, 20, 0.2);
+        }
+
+        .controls {
+            display: flex;
+            gap: 15px;
+        }
+
+        button {
+            background: var(--panel-dark);
+            color: var(--text-main);
+            border: 1px solid var(--border-color);
+            padding: 12px 24px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            transition: all 0.2s ease;
+        }
+
+        button:hover {
+            border-color: var(--text-main);
+        }
+
+        button.primary-btn {
+            background: var(--accent-red);
+            border-color: var(--accent-red);
+            color: #fff;
+            box-shadow: 0 0 15px rgba(229, 9, 20, 0.3);
+        }
+
+        button.primary-btn:hover {
+            background: var(--accent-glow);
+            border-color: var(--accent-glow);
+            box-shadow: 0 0 20px rgba(255, 42, 53, 0.5);
+        }
+
+        .sidebar {
+            width: 320px;
+            background-color: var(--panel-dark);
+            border-left: 1px solid var(--border-color);
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            overflow-y: auto;
+        }
+
+        .panel-title {
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--accent-glow);
+            margin-bottom: 10px;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 5px;
+        }
+
+        .metric-card {
+            background: var(--bg-dark);
+            padding: 12px;
+            border-radius: 4px;
+            border-left: 3px solid var(--border-color);
+            margin-bottom: 8px;
+        }
+
+        .metric-card.alert {
+            border-left-color: var(--accent-red);
+        }
+
+        .metric-value {
+            font-size: 1.4rem;
+            font-weight: bold;
+            color: #fff;
+        }
+
+        .metric-label {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+        }
+
+        .output-container {
+            background-color: var(--panel-dark);
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            padding: 20px;
+            margin-top: 15px;
+            display: none;
+        }
+
+        .output-container.active {
+            display: block;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+            margin-bottom: 20px;
+        }
+
+        th, td {
+            text-align: left;
+            padding: 10px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        th {
+            color: var(--accent-glow);
+            font-size: 0.85rem;
+            text-transform: uppercase;
+        }
+
+        .title-suggestion-item {
+            background: var(--bg-dark);
+            padding: 10px 15px;
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            margin-bottom: 8px;
+            cursor: pointer;
+            transition: border-color 0.2s;
+        }
+
+        .title-suggestion-item:hover {
+            border-color: var(--accent-red);
+        }
+
+        .image-prompt-box {
+            background: var(--bg-dark);
+            padding: 15px;
+            border-radius: 4px;
+            border: 1px dotted var(--accent-red);
+            font-family: monospace;
+            font-size: 0.9rem;
+            position: relative;
+        }
+
+        .copy-btn {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            padding: 4px 8px;
+            font-size: 0.7rem;
+        }
+
+        .loading-overlay {
+            display: none;
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(18, 18, 20, 0.8);
+            align-items: center;
+            justify-content: center;
+            color: var(--accent-glow);
+            font-weight: bold;
+            letter-spacing: 2px;
+            z-index: 10;
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>Musa // Proofreader</h1>
+        <div class="api-config">
+            <input type="password" id="apiKeyInput" placeholder="Enter Anthropic API Key..." />
+            <button id="saveKeyBtn" onclick="saveApiKey()">Save Key</button>
+        </div>
+    </header>
+
+    <div class="main-container">
+        <div class="workspace">
+            <div class="editor-wrapper">
+                <div class="loading-overlay" id="loadingOverlay">EXECUTING DEEP CHECK DEPLOYMENT...</div>
+                <textarea id="blogInput" placeholder="Paste your raw conversational draft here..." oninput="runOfflineChecks()"></textarea>
+            </div>
+            
+            <div class="controls">
+                <button class="primary-btn" onclick="runDeepCheck()">Run Deep Check</button>
+                <button onclick="clearEditor()">Clear</button>
+            </div>
+
+            <div class="output-container" id="deepCheckOutput">
+                <div class="panel-title">AI System Verification Engine Output</div>
+                <div id="aiContent"></div>
+            </div>
+        </div>
+
+        <div class="sidebar">
+            <div>
+                <div class="panel-title">Live Diagnostics</div>
+                <div class="metric-card">
+                    <div class="metric-value" id="wordCount">0</div>
+                    <div class="metric-label">Words</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-value" id="charCount">0</div>
+                    <div class="metric-label">Characters</div>
+                </div>
+            </div>
+
+            <div>
+                <div class="panel-title">Immediate Mechanical Flags</div>
+                <div id="mechanicalFlags">
+                    <div style="color: var(--text-muted); font-size: 0.85rem;">No technical syntax issues detected yet. Keep writing.</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Load API key from local storage on mount
+        document.addEventListener("DOMContentLoaded", () => {
+            const savedKey = localStorage.getItem("musa_anthropic_key");
+            if (savedKey) {
+                document.getElementById("apiKeyInput").value = savedKey;
+                document.getElementById("saveKeyBtn").innerText = "Saved";
+                document.getElementById("saveKeyBtn").style.borderColor = "var(--accent-glow)";
+            }
+        });
+
+        function saveApiKey() {
+            const key = document.getElementById("apiKeyInput").value.trim();
+            if (key) {
+                localStorage.setItem("musa_anthropic_key", key);
+                alert("API key successfully committed to local browser cache. Safe and uncommitted to Git.");
+                document.getElementById("saveKeyBtn").innerText = "Saved";
+            } else {
+                localStorage.removeItem("musa_anthropic_key");
+                alert("Key cache cleared.");
+                document.getElementById("saveKeyBtn").innerText = "Save Key";
+            }
+        }
+
+        function clearEditor() {
+            document.getElementById("blogInput").value = "";
+            document.getElementById("deepCheckOutput").classList.remove("active");
+            runOfflineChecks();
+        }
+
+        // 1. OFFLINE ENGINE: Basic token patterns, repeats, double spacing
+        function runOfflineChecks() {
+            const text = document.getElementById("blogInput").value;
+            
+            // Basic Counts
+            const words = text.trim() === "" ? 0 : text.trim().split(/\s+/).length;
+            document.getElementById("wordCount").innerText = words;
+            document.getElementById("charCount").innerText = text.length;
+
+            const flagsContainer = document.getElementById("mechanicalFlags");
+            flagsContainer.innerHTML = "";
+
+            let flags = [];
+
+            // Detect duplicate concurrent terms
+            const doubleWordRegex = /\b(\w+)\s+\1\b/gi;
+            let match;
+            while ((match = doubleWordRegex.exec(text)) !== null) {
+                flags.push(`Repeated continuous token: "${match[1]}"`);
+            }
+
+            // Detect broken spacing syntax
+            if (/\s{2,}/.test(text)) {
+                flags.push("Irregular continuous spacing block identified");
+            }
+
+            // Render mechanical flags
+            if (flags.length === 0) {
+                flagsContainer.innerHTML = '<div style="color: var(--text-muted); font-size: 0.85rem;">No technical syntax issues detected. Your organic cadence is clear.</div>';
+            } else {
+                flags.forEach(f => {
+                    const div = document.createElement("div");
+                    div.className = "metric-card alert";
+                    div.innerHTML = `<div class="metric-label" style="color: #fff;">${f}</div>`;
+                    flagsContainer.appendChild(div);
+                });
+            }
+        }
+
+        // 2. DEEP CHECK ENGINE: Claude Live Call using your saved LocalStorage Key
+        async function runDeepCheck() {
+            const apiKey = localStorage.getItem("musa_anthropic_key") || document.getElementById("apiKeyInput").value.trim();
+            if (!apiKey) {
+                alert("Action Blocked: No validation token found. Input your Anthropic API Key in the top header configuration menu.");
+                return;
+            }
+
+            const text = document.getElementById("blogInput").value.trim();
+            if (!text) {
+                alert("The terminal is clear. Paste content input before running an evaluation cycle.");
+                return;
+            }
+
+            const overlay = document.getElementById("loadingOverlay");
+            const outputContainer = document.getElementById("deepCheckOutput");
+            const aiContent = document.getElementById("aiContent");
+
+            overlay.style.display = "flex";
+            outputContainer.classList.add("active");
+            aiContent.innerHTML = "Awaiting verification parsing pipeline response...";
+
+            // System prompt containing exact instructions for voice preservation architecture
+            const systemPrompt = `You are an expert personal copyeditor running the blog-proofreader skill optimized for Musa's personal blog (tshoaele.wordpress.com).
+Your overriding directive is: DO NOT REWRITE OR SANITIZE THE USER'S STYLE. Musa writes with an intentional conversational cadence, fragment-heavy lines, explicit emotional transparency, real-world vernacular, and spiritual reflections. Do not smooth out stylistic choice blocks, fragment clusters, or valid structural vernacular. Only highlight true structural malfunctions, broken phrasing, missing letters, or unintended logic errors.
+
+You must return your evaluation strictly formatted as raw JSON containing exactly three fields:
+1. "errors": An array of objects, where each object has "original" (the problematic phrase), "fix" (your suggestion), and "reason" (brief explanation). Leave stylistic fragments out.
+2. "titles": An array of exactly 3 distinct alternative working titles optimized to align directly with the emotional tone or theme of his text. They are for inspiration, matching an introspective, candid, or anime-adjacent punchy aesthetic.
+3. "imagePrompt": A highly visual, detailed Midjourney generation prompt built using Musa's aesthetic profile: dynamic anime/manga layout illustrations, dark atmosphere composition, with striking high-contrast palettes (utilizing color harmonies such as black/red, black/pink, or black/gold, high cinematic contrast, completely void of generated textual elements).
+
+JSON Format Template:
+{
+  "errors": [{"original": "text", "fix": "text", "reason": "text"}],
+  "titles": ["Title 1", "Title 2", "Title 3"],
+  "imagePrompt": "Prompt text goes here"
+}`;
+
+            try {
+                const response = await fetch("https://api.anthropic.com/v1/messages", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                        "X-API-Key": apiKey,
+                        "Anthropic-Version": "2023-06-01",
+                        "dangerouslyAllowBrowser": "true" // Needed to execute cross-origin requests locally directly via browser fetch
+                    },
+                    body: JSON.stringify({
+                        model: "claude-3-5-sonnet-20241022",
+                        max_tokens: 2500,
+                        system: systemPrompt,
+                        messages: [{ role: "user", content: text }]
+                    })
+                });
+
+                if (!response.ok) {
+                    throw new Error(`Anthropic Gateway Error Status Code: ${response.status}`);
+                }
+
+                const data = await response.json();
+                const rawJsonText = data.content[0].text;
+                
+                // Parse generated structural JSON payload
+                const parsed = JSON.parse(rawJsonText);
+                
+                // Render interface panels
+                let htmlOutput = "";
+
+                // Render Error Matrix Table
+                htmlOutput += `<h3>Structural Verification Matrix</h3>`;
+                if (parsed.errors.length === 0) {
+                    htmlOutput += `<p style="color: var(--text-muted); margin: 10px 0 20px 0;">No genuine structural anomalies found. Your voice preservation parameters are cleanly cleared.</p>`;
+                } else {
+                    htmlOutput += `<table>
+                        <thead>
+                            <tr><th>Original Phrase</th><th>Recommended Correction</th><th>System Context Diagnostic</th></tr>
+                        </thead>
+                        <tbody>`;
+                    parsed.errors.forEach(err => {
+                        htmlOutput += `<tr>
+                            <td style="color: var(--accent-glow)">${err.original}</td>
+                            <td style="color: #fff; font-weight: bold;">${err.fix}</td>
+                            <td style="color: var(--text-muted); font-size: 0.9rem;">${err.reason}</td>
+                        </tr>`;
+                    });
+                    htmlOutput += `</tbody></table>`;
+                }
+
+                // Render Title Inspiration Array Components
+                htmlOutput += `<h3 style="margin-top: 20px;">Tone-Aligned Title Concepts (Inspiration Nodes)</h3><div style="margin: 10px 0 20px 0;">`;
+                parsed.titles.forEach(t => {
+                    htmlOutput += `<div class="title-suggestion-item" onclick="navigator.clipboard.writeText('${t.replace(/'/g, "\\'")}'); alert('Copied title to clip stack.');"><strong>${t}</strong> <span style="font-size: 0.75rem; color: var(--text-muted); float: right;">Click to copy</span></div>`;
+                });
+                htmlOutput += `</div>`;
+
+                // Render Visual Midjourney Script Generation Node
+                htmlOutput += `<h3 style="margin-top: 20px;">Manga Aesthetic Featured Image Engine Script</h3>`;
+                htmlOutput += `<div class="image-prompt-box" style="margin-top: 10px;">
+                    <span id="promptText">${parsed.imagePrompt}</span>
+                    <button class="copy-btn" onclick="copyPrompt()">Copy Script</button>
+                </div>`;
+
+                aiContent.innerHTML = htmlOutput;
+
+            } catch (err) {
+                aiContent.innerHTML = `<span style="color: var(--accent-red); font-weight: bold;">System Exception Halting Request Pipeline: ${err.message}</span><br><p style="font-size:0.85rem; margin-top:10px; color:var(--text-muted)">Verify your internet connection context state, key validation status strings, or billing parameters inside your Anthropic console panel workspace profiles.</p>`;
+            } finally {
+                overlay.style.display = "none";
+            }
+        }
+
+        function copyPrompt() {
+            const txt = document.getElementById("promptText").innerText;
+            navigator.clipboard.writeText(txt);
+            alert("Prompt script copied out to operating clipboard stack.");
+        }
+    </script>
+</body>
+</html>
