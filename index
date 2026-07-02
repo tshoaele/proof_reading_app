@@ -1,508 +1,548 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Musa's Blog Proofreader</title>
-    <style>
-        :root {
-            --bg-dark: #121214;
-            --panel-dark: #1a1a1e;
-            --accent-red: #e50914;
-            --accent-glow: #ff2a35;
-            --text-main: #e2e8f0;
-            --text-muted: #94a3b8;
-            --border-color: #2e2e38;
-        }
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SCAN // proofread module</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --white: #FFFFFF;
+    --panel: #FBFBFD;
+    --navy: #16213E;
+    --navy-soft: #E7EAF2;
+    --navy-line: #C7CEE0;
+    --black: #101113;
+    --gold: #C9962B;
+    --gold-soft: #FBF0DA;
+    --green: #1F7A5C;
+    --green-soft: #DFF1E9;
+    --grey: #7B8299;
+    --mono: 'JetBrains Mono', ui-monospace, monospace;
+    --sans: 'Inter', -apple-system, sans-serif;
+  }
 
-        * {
-            box-sizing: border-box;
-            margin: 0;
-            padding: 0;
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-        }
+  * { box-sizing: border-box; }
 
-        body {
-            background-color: var(--bg-dark);
-            color: var(--text-main);
-            display: flex;
-            flex-direction: column;
-            height: 100vh;
-            overflow: hidden;
-        }
+  body {
+    margin: 0;
+    background: var(--white);
+    color: var(--black);
+    font-family: var(--sans);
+    line-height: 1.55;
+  }
 
-        header {
-            background-color: var(--panel-dark);
-            padding: 15px 25px;
-            border-bottom: 2px solid var(--accent-red);
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            box-shadow: 0 4px 20px rgba(229, 9, 20, 0.15);
-        }
+  .frame {
+    max-width: 1040px;
+    margin: 0 auto;
+    padding: 2rem 1.5rem 4rem;
+  }
 
-        header h1 {
-            font-size: 1.4rem;
-            text-transform: uppercase;
-            letter-spacing: 2px;
-            color: #fff;
-            text-shadow: 0 0 10px rgba(255, 42, 53, 0.5);
-        }
+  /* ---------- HUD PANEL PRIMITIVE ---------- */
+  .hud {
+    position: relative;
+    background: var(--panel);
+    border: 1px solid var(--navy-line);
+  }
 
-        .api-config {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-        }
+  .hud::before, .hud::after,
+  .hud .tick-br, .hud .tick-bl {
+    content: "";
+    position: absolute;
+    width: 14px;
+    height: 14px;
+    pointer-events: none;
+  }
+  .hud::before { top: -1px; left: -1px; border-top: 2px solid var(--navy); border-left: 2px solid var(--navy); }
+  .hud::after { top: -1px; right: -1px; border-top: 2px solid var(--navy); border-right: 2px solid var(--navy); }
+  .hud .tick-bl { bottom: -1px; left: -1px; border-bottom: 2px solid var(--navy); border-left: 2px solid var(--navy); }
+  .hud .tick-br { bottom: -1px; right: -1px; border-bottom: 2px solid var(--navy); border-right: 2px solid var(--navy); }
 
-        .api-config input {
-            background: var(--bg-dark);
-            border: 1px solid var(--border-color);
-            color: var(--text-main);
-            padding: 6px 12px;
-            border-radius: 4px;
-            font-size: 0.85rem;
-            width: 240px;
-        }
+  /* ---------- HEADER ---------- */
+  .masthead {
+    padding: 2rem;
+    margin-bottom: 2rem;
+  }
 
-        .api-config input:focus {
-            outline: none;
-            border-color: var(--accent-glow);
-        }
+  .eyebrow {
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--gold);
+    margin: 0 0 0.6rem;
+  }
 
-        .main-container {
-            display: flex;
-            flex: 1;
-            overflow: hidden;
-        }
+  h1 {
+    font-family: var(--mono);
+    font-weight: 800;
+    font-size: 2.1rem;
+    letter-spacing: -0.01em;
+    margin: 0;
+    color: var(--navy);
+    max-width: 620px;
+  }
 
-        .workspace {
-            flex: 1;
-            display: flex;
-            flex-direction: column;
-            padding: 20px;
-            gap: 15px;
-            overflow-y: auto;
-        }
+  h1 span { color: var(--black); font-weight: 500; }
 
-        .editor-wrapper {
-            position: relative;
-            flex: 1;
-            min-height: 300px;
-            display: flex;
-        }
+  .tagline {
+    font-size: 0.95rem;
+    color: var(--grey);
+    margin-top: 0.8rem;
+    max-width: 520px;
+  }
 
-        textarea {
-            width: 100%;
-            height: 100%;
-            background-color: var(--panel-dark);
-            border: 1px solid var(--border-color);
-            border-radius: 6px;
-            color: var(--text-main);
-            padding: 15px;
-            font-size: 1rem;
-            line-height: 1.6;
-            resize: none;
-        }
+  /* ---------- SECTION LABELS ---------- */
+  .section-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--navy);
+    margin: 0 0 0.8rem;
+  }
 
-        textarea:focus {
-            outline: none;
-            border-color: var(--accent-red);
-            box-shadow: 0 0 8px rgba(229, 9, 20, 0.2);
-        }
+  .section-label::before {
+    content: "[";
+    color: var(--gold);
+  }
+  .section-label::after {
+    content: "]";
+    color: var(--gold);
+  }
 
-        .controls {
-            display: flex;
-            gap: 15px;
-        }
+  /* ---------- DRAFT PANEL ---------- */
+  .draft-panel { margin-bottom: 2.2rem; }
 
-        button {
-            background: var(--panel-dark);
-            color: var(--text-main);
-            border: 1px solid var(--border-color);
-            padding: 12px 24px;
-            border-radius: 4px;
-            cursor: pointer;
-            font-weight: 600;
-            text-transform: uppercase;
-            letter-spacing: 1px;
-            transition: all 0.2s ease;
-        }
+  .panel-inner-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 1rem 1.3rem 0.6rem;
+  }
 
-        button:hover {
-            border-color: var(--text-main);
-        }
+  .readout {
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    color: var(--navy);
+    background: var(--navy-soft);
+    padding: 0.2rem 0.6rem;
+    border: 1px solid var(--navy-line);
+  }
 
-        button.primary-btn {
-            background: var(--accent-red);
-            border-color: var(--accent-red);
-            color: #fff;
-            box-shadow: 0 0 15px rgba(229, 9, 20, 0.3);
-        }
+  #draft {
+    width: 100%;
+    min-height: 380px;
+    border: none;
+    background: transparent;
+    padding: 0.5rem 1.3rem 1rem;
+    font-family: var(--sans);
+    font-size: 1rem;
+    line-height: 1.8;
+    color: var(--black);
+    resize: vertical;
+  }
 
-        button.primary-btn:hover {
-            background: var(--accent-glow);
-            border-color: var(--accent-glow);
-            box-shadow: 0 0 20px rgba(255, 42, 53, 0.5);
-        }
+  #draft:focus { outline: none; }
+  #draft::placeholder { color: var(--grey); }
 
-        .sidebar {
-            width: 320px;
-            background-color: var(--panel-dark);
-            border-left: 1px solid var(--border-color);
-            padding: 20px;
-            display: flex;
-            flex-direction: column;
-            gap: 20px;
-            overflow-y: auto;
-        }
+  .controls {
+    display: flex;
+    gap: 0.7rem;
+    flex-wrap: wrap;
+    align-items: center;
+    padding: 0.9rem 1.3rem;
+    border-top: 1px solid var(--navy-line);
+  }
 
-        .panel-title {
-            font-size: 0.9rem;
-            text-transform: uppercase;
-            letter-spacing: 1px;
-            color: var(--accent-glow);
-            margin-bottom: 10px;
-            border-bottom: 1px solid var(--border-color);
-            padding-bottom: 5px;
-        }
+  button {
+    font-family: var(--mono);
+    font-size: 0.74rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    padding: 0.65rem 1.15rem;
+    border: 1.5px solid var(--navy);
+    background: var(--navy);
+    color: var(--white);
+    cursor: pointer;
+    clip-path: polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px);
+  }
 
-        .metric-card {
-            background: var(--bg-dark);
-            padding: 12px;
-            border-radius: 4px;
-            border-left: 3px solid var(--border-color);
-            margin-bottom: 8px;
-        }
+  button:hover { background: var(--black); border-color: var(--black); }
 
-        .metric-card.alert {
-            border-left-color: var(--accent-red);
-        }
+  button.ghost {
+    background: transparent;
+    color: var(--navy);
+    border-color: var(--navy-line);
+  }
 
-        .metric-value {
-            font-size: 1.4rem;
-            font-weight: bold;
-            color: #fff;
-        }
+  button.ghost:hover { border-color: var(--navy); background: var(--navy-soft); color: var(--navy); }
 
-        .metric-label {
-            font-size: 0.8rem;
-            color: var(--text-muted);
-        }
+  .metrics {
+    display: flex;
+    gap: 1.4rem;
+    flex-wrap: wrap;
+    padding: 0.7rem 1.3rem 1.1rem;
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    color: var(--grey);
+  }
 
-        .output-container {
-            background-color: var(--panel-dark);
-            border: 1px solid var(--border-color);
-            border-radius: 6px;
-            padding: 20px;
-            margin-top: 15px;
-            display: none;
-        }
+  .metrics b { color: var(--navy); font-weight: 700; }
 
-        .output-container.active {
-            display: block;
-        }
+  /* ---------- RESULTS ---------- */
+  .results-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 1.8rem;
+  }
 
-        table {
-            width: 100%;
-            border-collapse: collapse;
-            margin-top: 10px;
-            margin-bottom: 20px;
-        }
+  .result-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 0.7rem;
+  }
 
-        th, td {
-            text-align: left;
-            padding: 10px;
-            border-bottom: 1px solid var(--border-color);
-        }
+  .tally {
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    padding: 0.2rem 0.6rem;
+    border: 1px solid var(--navy-line);
+  }
+  .tally.flagged { color: var(--gold); border-color: var(--gold); background: var(--gold-soft); }
+  .tally.clean { color: var(--green); border-color: var(--green); background: var(--green-soft); }
+  .tally.idle { color: var(--grey); }
 
-        th {
-            color: var(--accent-glow);
-            font-size: 0.85rem;
-            text-transform: uppercase;
-        }
+  .empty-state {
+    padding: 2.4rem 1.4rem;
+    text-align: center;
+    color: var(--grey);
+    font-family: var(--mono);
+    font-size: 0.78rem;
+  }
 
-        .title-suggestion-item {
-            background: var(--bg-dark);
-            padding: 10px 15px;
-            border: 1px solid var(--border-color);
-            border-radius: 4px;
-            margin-bottom: 8px;
-            cursor: pointer;
-            transition: border-color 0.2s;
-        }
+  table { width: 100%; border-collapse: collapse; }
 
-        .title-suggestion-item:hover {
-            border-color: var(--accent-red);
-        }
+  th {
+    text-align: left;
+    font-family: var(--mono);
+    font-size: 0.64rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--grey);
+    padding: 0.65rem 1.1rem;
+    border-bottom: 1px solid var(--navy-line);
+  }
 
-        .image-prompt-box {
-            background: var(--bg-dark);
-            padding: 15px;
-            border-radius: 4px;
-            border: 1px dotted var(--accent-red);
-            font-family: monospace;
-            font-size: 0.9rem;
-            position: relative;
-        }
+  td {
+    padding: 0.7rem 1.1rem;
+    border-bottom: 1px solid var(--navy-soft);
+    vertical-align: top;
+    font-size: 0.88rem;
+  }
 
-        .copy-btn {
-            position: absolute;
-            top: 10px;
-            right: 10px;
-            padding: 4px 8px;
-            font-size: 0.7rem;
-        }
+  tr:last-child td { border-bottom: none; }
 
-        .loading-overlay {
-            display: none;
-            position: absolute;
-            top: 0; left: 0; right: 0; bottom: 0;
-            background: rgba(18, 18, 20, 0.8);
-            align-items: center;
-            justify-content: center;
-            color: var(--accent-glow);
-            font-weight: bold;
-            letter-spacing: 2px;
-            z-index: 10;
-        }
-    </style>
+  .line-tag {
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    color: var(--navy);
+    background: var(--navy-soft);
+    padding: 0.15rem 0.45rem;
+    border: 1px solid var(--navy-line);
+  }
+
+  .flagged-phrase {
+    font-family: var(--mono);
+    background: var(--gold-soft);
+    color: var(--gold);
+    padding: 0.06rem 0.4rem;
+    border: 1px solid var(--gold);
+    font-weight: 600;
+  }
+
+  .err-type {
+    font-family: var(--mono);
+    font-size: 0.66rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--grey);
+  }
+
+  .fix {
+    font-family: var(--mono);
+    font-size: 0.82rem;
+    color: var(--green);
+  }
+
+  .margin-note {
+    padding: 0.85rem 1.3rem;
+    border-bottom: 1px solid var(--navy-soft);
+    display: flex;
+    align-items: baseline;
+    gap: 0.9rem;
+    flex-wrap: wrap;
+  }
+
+  .margin-note:last-child { border-bottom: none; }
+
+  .margin-note .phrase {
+    font-family: var(--mono);
+    font-size: 0.85rem;
+    color: var(--green);
+  }
+
+  .margin-note .note {
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    color: var(--grey);
+  }
+
+  footer {
+    margin-top: 2.6rem;
+    padding: 1.3rem;
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    color: var(--grey);
+    line-height: 1.7;
+  }
+
+  footer .accent { color: var(--gold); font-weight: 600; }
+
+  @media (max-width: 640px) {
+    h1 { font-size: 1.6rem; }
+  }
+</style>
 </head>
 <body>
 
-    <header>
-        <h1>Musa // Proofreader</h1>
-        <div class="api-config">
-            <input type="password" id="apiKeyInput" placeholder="Enter Anthropic API Key..." />
-            <button id="saveKeyBtn" onclick="saveApiKey()">Save Key</button>
-        </div>
-    </header>
+<div class="frame">
 
-    <div class="main-container">
-        <div class="workspace">
-            <div class="editor-wrapper">
-                <div class="loading-overlay" id="loadingOverlay">EXECUTING DEEP CHECK DEPLOYMENT...</div>
-                <textarea id="blogInput" placeholder="Paste your raw conversational draft here..." oninput="runOfflineChecks()"></textarea>
-            </div>
-            
-            <div class="controls">
-                <button class="primary-btn" onclick="runDeepCheck()">Run Deep Check</button>
-                <button onclick="clearEditor()">Clear</button>
-            </div>
+  <div class="masthead hud">
+    <span class="tick-br"></span><span class="tick-bl"></span>
+    <p class="eyebrow">Draft scanner // local pass</p>
+    <h1>SCAN<span>.proofread()</span></h1>
+    <p class="tagline">Runs entirely in your browser. Flags real errors, leaves your voice alone, sends nothing anywhere.</p>
+  </div>
 
-            <div class="output-container" id="deepCheckOutput">
-                <div class="panel-title">AI System Verification Engine Output</div>
-                <div id="aiContent"></div>
-            </div>
-        </div>
+  <div class="draft-panel hud">
+    <span class="tick-br"></span><span class="tick-bl"></span>
+    <div class="panel-inner-head">
+      <span class="section-label">Input</span>
+      <span class="readout" id="lineCount">0 LN</span>
+    </div>
+    <textarea id="draft" placeholder="Paste your draft here. Lines are counted from the top for reference."></textarea>
+    <div class="controls">
+      <button id="runBtn">Run scan</button>
+      <button class="ghost" id="clearBtn">Reset</button>
+    </div>
+    <div class="metrics">
+      <span><b id="wordCount">0</b> words</span>
+      <span><b id="sentCount">0</b> sentences</span>
+    </div>
+  </div>
 
-        <div class="sidebar">
-            <div>
-                <div class="panel-title">Live Diagnostics</div>
-                <div class="metric-card">
-                    <div class="metric-value" id="wordCount">0</div>
-                    <div class="metric-label">Words</div>
-                </div>
-                <div class="metric-card">
-                    <div class="metric-value" id="charCount">0</div>
-                    <div class="metric-label">Characters</div>
-                </div>
-            </div>
-
-            <div>
-                <div class="panel-title">Immediate Mechanical Flags</div>
-                <div id="mechanicalFlags">
-                    <div style="color: var(--text-muted); font-size: 0.85rem;">No technical syntax issues detected yet. Keep writing.</div>
-                </div>
-            </div>
-        </div>
+  <div class="results-grid">
+    <div>
+      <div class="result-head">
+        <span class="section-label">Flagged</span>
+        <span class="tally idle" id="errCount">STANDBY</span>
+      </div>
+      <div class="hud" id="errorTableWrap">
+        <span class="tick-br"></span><span class="tick-bl"></span>
+        <div class="empty-state">Run a scan to populate this panel.</div>
+      </div>
     </div>
 
-    <script>
-        // Load API key from local storage on mount
-        document.addEventListener("DOMContentLoaded", () => {
-            const savedKey = localStorage.getItem("musa_anthropic_key");
-            if (savedKey) {
-                document.getElementById("apiKeyInput").value = savedKey;
-                document.getElementById("saveKeyBtn").innerText = "Saved";
-                document.getElementById("saveKeyBtn").style.borderColor = "var(--accent-glow)";
-            }
+    <div>
+      <div class="result-head">
+        <span class="section-label">Left as-is</span>
+      </div>
+      <div class="hud" id="styleNotesWrap">
+        <span class="tick-br"></span><span class="tick-bl"></span>
+        <div class="empty-state">Lines that read as intentional voice, not error, land here.</div>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    This module handles spelling, punctuation, capitalization, and repeats, fully offline. Grammar judgment, title suggestions, and the featured image prompt need <span class="accent">an actual read</span>, not a rulebook. Bring the draft to Claude for that pass when you want it.
+  </footer>
+
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/typo-js@1.2.1/typo.js"></script>
+<script>
+(function () {
+  const draftEl = document.getElementById('draft');
+  const runBtn = document.getElementById('runBtn');
+  const clearBtn = document.getElementById('clearBtn');
+  const lineCountEl = document.getElementById('lineCount');
+  const wordCountEl = document.getElementById('wordCount');
+  const sentCountEl = document.getElementById('sentCount');
+  const errCountEl = document.getElementById('errCount');
+  const errorTableWrap = document.getElementById('errorTableWrap');
+  const styleNotesWrap = document.getElementById('styleNotesWrap');
+
+  let dictionary = null;
+  let dictReady = false;
+
+  function loadDictionary() {
+    fetch('https://cdn.jsdelivr.net/npm/typo-js@1.2.1/dictionaries/en_US/en_US.aff')
+      .then(r => r.text())
+      .then(aff => {
+        fetch('https://cdn.jsdelivr.net/npm/typo-js@1.2.1/dictionaries/en_US/en_US.dic')
+          .then(r => r.text())
+          .then(dic => {
+            dictionary = new Typo('en_US', aff, dic, { platform: 'any' });
+            dictReady = true;
+          })
+          .catch(() => { dictReady = false; });
+      })
+      .catch(() => { dictReady = false; });
+  }
+  loadDictionary();
+
+  const KNOWN_TERMS = new Set([
+    'ho\'oponopono', 'ithuba', 'multichoice', 'gumroad', 'wordpress', 'netlify',
+    'github', 'vuja', 'tsoaela', 'musawenkosi', 'iswitch', 'eskom', 'megaflex',
+    'miniflex', 'bjj', 'jiujitsu', 'prasa', 'soweto'
+  ]);
+
+  function updateStats() {
+    const text = draftEl.value;
+    const lines = text.split('\n');
+    const words = (text.match(/\b[\w'-]+\b/g) || []);
+    const sentences = (text.match(/[^.!?]+[.!?]+/g) || (text.trim() ? [text] : []));
+
+    lineCountEl.textContent = lines.length + ' LN';
+    wordCountEl.textContent = words.length;
+    sentCountEl.textContent = sentences.length;
+  }
+
+  draftEl.addEventListener('input', updateStats);
+
+  function escapeHtml(s) {
+    return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+
+  function runCheck() {
+    const text = draftEl.value;
+    if (!text.trim()) {
+      errorTableWrap.innerHTML = '<span class="tick-br"></span><span class="tick-bl"></span><div class="empty-state">Paste a draft first.</div>';
+      styleNotesWrap.innerHTML = '<span class="tick-br"></span><span class="tick-bl"></span><div class="empty-state">Nothing to check yet.</div>';
+      errCountEl.className = 'tally idle';
+      errCountEl.textContent = 'STANDBY';
+      return;
+    }
+
+    const lines = text.split('\n');
+    const errors = [];
+    const styleNotes = [];
+
+    lines.forEach((line, idx) => {
+      const lineNum = idx + 1;
+      if (!line.trim()) return;
+
+      let m;
+      const dsRe = /\S  +\S/g;
+      while ((m = dsRe.exec(line)) !== null) {
+        errors.push({ line: lineNum, phrase: m[0], type: 'punctuation', why: 'Double space between words', fix: m[0].replace(/  +/, ' ') });
+      }
+
+      const repRe = /\b(\w+)\s+\1\b/gi;
+      while ((m = repRe.exec(line)) !== null) {
+        errors.push({ line: lineNum, phrase: m[0], type: 'word choice', why: 'Word repeated back to back', fix: m[1] });
+      }
+
+      const iRe = /(^|\s)i(\s|$|[.,!?;:])/g;
+      while ((m = iRe.exec(line)) !== null) {
+        errors.push({ line: lineNum, phrase: 'i', type: 'capitalization', why: 'Standalone "i" should be capitalized', fix: 'I' });
+      }
+
+      const sentStartRe = /[.!?]\s+([a-z])/g;
+      while ((m = sentStartRe.exec(line)) !== null) {
+        errors.push({ line: lineNum, phrase: m[1], type: 'capitalization', why: 'New sentence starts lowercase', fix: m[1].toUpperCase() });
+      }
+
+      const dq = (line.match(/"/g) || []).length;
+      if (dq % 2 !== 0) {
+        errors.push({ line: lineNum, phrase: '"', type: 'punctuation', why: 'Unmatched double quote on this line', fix: 'check pairing' });
+      }
+
+      if (dictReady) {
+        const tokens = line.match(/\b[a-zA-Z']+\b/g) || [];
+        tokens.forEach(tok => {
+          const lower = tok.toLowerCase();
+          if (tok.length < 3) return;
+          if (KNOWN_TERMS.has(lower)) return;
+          if (/^[A-Z]+$/.test(tok)) return;
+          if (!dictionary.check(tok)) {
+            errors.push({ line: lineNum, phrase: tok, type: 'spelling', why: 'Not found in dictionary', fix: (dictionary.suggest(tok)[0] || '—') });
+          }
         });
+      }
 
-        function saveApiKey() {
-            const key = document.getElementById("apiKeyInput").value.trim();
-            if (key) {
-                localStorage.setItem("musa_anthropic_key", key);
-                alert("API key successfully committed to local browser cache. Safe and uncommitted to Git.");
-                document.getElementById("saveKeyBtn").innerText = "Saved";
-            } else {
-                localStorage.removeItem("musa_anthropic_key");
-                alert("Key cache cleared.");
-                document.getElementById("saveKeyBtn").innerText = "Save Key";
-            }
-        }
+      const trimmed = line.trim();
+      if (trimmed && !/[.!?]$/.test(trimmed) && trimmed.split(/\s+/).length <= 6 && !/[,;:]$/.test(trimmed)) {
+        styleNotes.push({ line: lineNum, phrase: trimmed, note: 'reads as an intentional fragment' });
+      }
+    });
 
-        function clearEditor() {
-            document.getElementById("blogInput").value = "";
-            document.getElementById("deepCheckOutput").classList.remove("active");
-            runOfflineChecks();
-        }
+    if (errors.length === 0) {
+      errorTableWrap.innerHTML = '<span class="tick-br"></span><span class="tick-bl"></span><div class="empty-state">Nothing mechanical to flag. Clean pass.</div>';
+      errCountEl.className = 'tally clean';
+      errCountEl.textContent = 'CLEAN';
+    } else {
+      let rows = errors.map(e => `
+        <tr>
+          <td><span class="line-tag">${e.line}</span></td>
+          <td><span class="flagged-phrase">${escapeHtml(e.phrase)}</span></td>
+          <td><span class="err-type">${e.type}</span></td>
+          <td>${escapeHtml(e.why)}</td>
+          <td class="fix">${escapeHtml(e.fix)}</td>
+        </tr>`).join('');
+      errorTableWrap.innerHTML = `
+        <span class="tick-br"></span><span class="tick-bl"></span>
+        <table>
+          <thead><tr><th>Line</th><th>Caught</th><th>Type</th><th>Why</th><th>Fix</th></tr></thead>
+          <tbody>${rows}</tbody>
+        </table>`;
+      errCountEl.className = 'tally flagged';
+      errCountEl.textContent = errors.length + ' FLAGGED';
+    }
 
-        // 1. OFFLINE ENGINE: Basic token patterns, repeats, double spacing
-        function runOfflineChecks() {
-            const text = document.getElementById("blogInput").value;
-            
-            // Basic Counts
-            const words = text.trim() === "" ? 0 : text.trim().split(/\s+/).length;
-            document.getElementById("wordCount").innerText = words;
-            document.getElementById("charCount").innerText = text.length;
+    if (styleNotes.length === 0) {
+      styleNotesWrap.innerHTML = '<span class="tick-br"></span><span class="tick-bl"></span><div class="empty-state">No intentional style choices flagged.</div>';
+    } else {
+      styleNotesWrap.innerHTML = '<span class="tick-br"></span><span class="tick-bl"></span>' + styleNotes.slice(0, 15).map(s => `
+        <div class="margin-note">
+          <span class="phrase">"${escapeHtml(s.phrase)}"</span>
+          <span class="note">L${s.line} — ${s.note}</span>
+        </div>`).join('');
+    }
+  }
 
-            const flagsContainer = document.getElementById("mechanicalFlags");
-            flagsContainer.innerHTML = "";
+  runBtn.addEventListener('click', runCheck);
+  clearBtn.addEventListener('click', () => {
+    draftEl.value = '';
+    updateStats();
+    errorTableWrap.innerHTML = '<span class="tick-br"></span><span class="tick-bl"></span><div class="empty-state">Run a scan to populate this panel.</div>';
+    styleNotesWrap.innerHTML = '<span class="tick-br"></span><span class="tick-bl"></span><div class="empty-state">Lines that read as intentional voice, not error, land here.</div>';
+    errCountEl.className = 'tally idle';
+    errCountEl.textContent = 'STANDBY';
+  });
 
-            let flags = [];
+  updateStats();
+})();
+</script>
 
-            // Detect duplicate concurrent terms
-            const doubleWordRegex = /\b(\w+)\s+\1\b/gi;
-            let match;
-            while ((match = doubleWordRegex.exec(text)) !== null) {
-                flags.push(`Repeated continuous token: "${match[1]}"`);
-            }
-
-            // Detect broken spacing syntax
-            if (/\s{2,}/.test(text)) {
-                flags.push("Irregular continuous spacing block identified");
-            }
-
-            // Render mechanical flags
-            if (flags.length === 0) {
-                flagsContainer.innerHTML = '<div style="color: var(--text-muted); font-size: 0.85rem;">No technical syntax issues detected. Your organic cadence is clear.</div>';
-            } else {
-                flags.forEach(f => {
-                    const div = document.createElement("div");
-                    div.className = "metric-card alert";
-                    div.innerHTML = `<div class="metric-label" style="color: #fff;">${f}</div>`;
-                    flagsContainer.appendChild(div);
-                });
-            }
-        }
-
-        // 2. DEEP CHECK ENGINE: Claude Live Call using your saved LocalStorage Key
-        async function runDeepCheck() {
-            const apiKey = localStorage.getItem("musa_anthropic_key") || document.getElementById("apiKeyInput").value.trim();
-            if (!apiKey) {
-                alert("Action Blocked: No validation token found. Input your Anthropic API Key in the top header configuration menu.");
-                return;
-            }
-
-            const text = document.getElementById("blogInput").value.trim();
-            if (!text) {
-                alert("The terminal is clear. Paste content input before running an evaluation cycle.");
-                return;
-            }
-
-            const overlay = document.getElementById("loadingOverlay");
-            const outputContainer = document.getElementById("deepCheckOutput");
-            const aiContent = document.getElementById("aiContent");
-
-            overlay.style.display = "flex";
-            outputContainer.classList.add("active");
-            aiContent.innerHTML = "Awaiting verification parsing pipeline response...";
-
-            // System prompt containing exact instructions for voice preservation architecture
-            const systemPrompt = `You are an expert personal copyeditor running the blog-proofreader skill optimized for Musa's personal blog (tshoaele.wordpress.com).
-Your overriding directive is: DO NOT REWRITE OR SANITIZE THE USER'S STYLE. Musa writes with an intentional conversational cadence, fragment-heavy lines, explicit emotional transparency, real-world vernacular, and spiritual reflections. Do not smooth out stylistic choice blocks, fragment clusters, or valid structural vernacular. Only highlight true structural malfunctions, broken phrasing, missing letters, or unintended logic errors.
-
-You must return your evaluation strictly formatted as raw JSON containing exactly three fields:
-1. "errors": An array of objects, where each object has "original" (the problematic phrase), "fix" (your suggestion), and "reason" (brief explanation). Leave stylistic fragments out.
-2. "titles": An array of exactly 3 distinct alternative working titles optimized to align directly with the emotional tone or theme of his text. They are for inspiration, matching an introspective, candid, or anime-adjacent punchy aesthetic.
-3. "imagePrompt": A highly visual, detailed Midjourney generation prompt built using Musa's aesthetic profile: dynamic anime/manga layout illustrations, dark atmosphere composition, with striking high-contrast palettes (utilizing color harmonies such as black/red, black/pink, or black/gold, high cinematic contrast, completely void of generated textual elements).
-
-JSON Format Template:
-{
-  "errors": [{"original": "text", "fix": "text", "reason": "text"}],
-  "titles": ["Title 1", "Title 2", "Title 3"],
-  "imagePrompt": "Prompt text goes here"
-}`;
-
-            try {
-                const response = await fetch("https://api.anthropic.com/v1/messages", {
-                    method: "POST",
-                    headers: {
-                        "Content-Type": "application/json",
-                        "X-API-Key": apiKey,
-                        "Anthropic-Version": "2023-06-01",
-                        "dangerouslyAllowBrowser": "true" // Needed to execute cross-origin requests locally directly via browser fetch
-                    },
-                    body: JSON.stringify({
-                        model: "claude-3-5-sonnet-20241022",
-                        max_tokens: 2500,
-                        system: systemPrompt,
-                        messages: [{ role: "user", content: text }]
-                    })
-                });
-
-                if (!response.ok) {
-                    throw new Error(`Anthropic Gateway Error Status Code: ${response.status}`);
-                }
-
-                const data = await response.json();
-                const rawJsonText = data.content[0].text;
-                
-                // Parse generated structural JSON payload
-                const parsed = JSON.parse(rawJsonText);
-                
-                // Render interface panels
-                let htmlOutput = "";
-
-                // Render Error Matrix Table
-                htmlOutput += `<h3>Structural Verification Matrix</h3>`;
-                if (parsed.errors.length === 0) {
-                    htmlOutput += `<p style="color: var(--text-muted); margin: 10px 0 20px 0;">No genuine structural anomalies found. Your voice preservation parameters are cleanly cleared.</p>`;
-                } else {
-                    htmlOutput += `<table>
-                        <thead>
-                            <tr><th>Original Phrase</th><th>Recommended Correction</th><th>System Context Diagnostic</th></tr>
-                        </thead>
-                        <tbody>`;
-                    parsed.errors.forEach(err => {
-                        htmlOutput += `<tr>
-                            <td style="color: var(--accent-glow)">${err.original}</td>
-                            <td style="color: #fff; font-weight: bold;">${err.fix}</td>
-                            <td style="color: var(--text-muted); font-size: 0.9rem;">${err.reason}</td>
-                        </tr>`;
-                    });
-                    htmlOutput += `</tbody></table>`;
-                }
-
-                // Render Title Inspiration Array Components
-                htmlOutput += `<h3 style="margin-top: 20px;">Tone-Aligned Title Concepts (Inspiration Nodes)</h3><div style="margin: 10px 0 20px 0;">`;
-                parsed.titles.forEach(t => {
-                    htmlOutput += `<div class="title-suggestion-item" onclick="navigator.clipboard.writeText('${t.replace(/'/g, "\\'")}'); alert('Copied title to clip stack.');"><strong>${t}</strong> <span style="font-size: 0.75rem; color: var(--text-muted); float: right;">Click to copy</span></div>`;
-                });
-                htmlOutput += `</div>`;
-
-                // Render Visual Midjourney Script Generation Node
-                htmlOutput += `<h3 style="margin-top: 20px;">Manga Aesthetic Featured Image Engine Script</h3>`;
-                htmlOutput += `<div class="image-prompt-box" style="margin-top: 10px;">
-                    <span id="promptText">${parsed.imagePrompt}</span>
-                    <button class="copy-btn" onclick="copyPrompt()">Copy Script</button>
-                </div>`;
-
-                aiContent.innerHTML = htmlOutput;
-
-            } catch (err) {
-                aiContent.innerHTML = `<span style="color: var(--accent-red); font-weight: bold;">System Exception Halting Request Pipeline: ${err.message}</span><br><p style="font-size:0.85rem; margin-top:10px; color:var(--text-muted)">Verify your internet connection context state, key validation status strings, or billing parameters inside your Anthropic console panel workspace profiles.</p>`;
-            } finally {
-                overlay.style.display = "none";
-            }
-        }
-
-        function copyPrompt() {
-            const txt = document.getElementById("promptText").innerText;
-            navigator.clipboard.writeText(txt);
-            alert("Prompt script copied out to operating clipboard stack.");
-        }
-    </script>
 </body>
 </html>
